@@ -1,0 +1,106 @@
+name: CI
+on:
+  push: { branches: [main, "work/**"] }  # work/*: unmerged work branches
+  pull_request:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/api } }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: omu, POSTGRES_PASSWORD: omu, POSTGRES_DB: omu }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U omu" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+      qdrant:  # style memory tests (D-056); same version as docker-compose.yml
+        image: qdrant/qdrant:v1.12.4
+        ports: ["6333:6333"]
+    env:
+      APP_ENV: test
+      APP_SECRET_KEY: ci-only-not-a-real-secret-0123456789abcdef
+      DATABASE_URL: postgresql+asyncpg://omu:omu@localhost:5432/omu
+      REDIS_URL: redis://localhost:6379/0
+      QDRANT_URL: http://localhost:6333
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.0  # setup-uv publishes no floating major tags since v8
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+      - run: uv run alembic upgrade head
+      - run: uv run alembic check   # catches models that drifted from migrations
+      - run: uv run pytest -q
+
+  gpu:  # the GPU host's service, tested on CPU with its stub backend (D-058)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/gpu } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.0
+      - run: uv sync --frozen   # without the gpu extra: no torch, demucs or whisper here
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+      - run: uv run pytest -q
+
+  ops:  # the server scripts (D-070): shellcheck, plain-bash tests, backup/restore on a throwaway DB
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: omu, POSTGRES_PASSWORD: omu, POSTGRES_DB: omu }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U omu" --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: omu
+      PGPASSWORD: omu  # the throwaway CI database's, as in the api job
+      OMU_REQUIRE_PG: "1"
+    steps:
+      - uses: actions/checkout@v7
+      # The server's client: postgresql-client-16, as bootstrap.sh installs (D-124). The runner's
+      # default pg_dump follows its image (18 on ubuntu-26.04) and must not be the one used.
+      # Ubuntu 26.04's own archive has only 18: enable the PostgreSQL project's apt repository
+      # (postgresql-common's own script) for version 16.
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -yq postgresql-client-16
+      - run: /usr/lib/postgresql/16/bin/pg_dump --version && pg_dump --version && shellcheck --version
+      - run: shellcheck -x -P SCRIPTDIR ops/server/*.sh ops/server/tests/*.sh ops/admin/*.sh apps/gpu/*.sh
+      - run: bash ops/server/tests/run.sh
+
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test  # component and route tests (vitest, D-081)
+      - run: npm run build
+
+  # The browser tests (Playwright, D-118 onwards): the Studio against the in-memory fake API,
+  # the audio checks, accessibility and layouts. No database, worker or GPU.
+  web-e2e:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: playwright-results, path: apps/web/e2e/.results, retention-days: 7 }
