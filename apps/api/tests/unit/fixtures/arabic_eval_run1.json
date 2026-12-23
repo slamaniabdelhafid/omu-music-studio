@@ -1,0 +1,101 @@
+{
+ "source": "data/evals/llm-eval-20261018T140316Z.json, brief arabic, deepseek-v4-pro, run 1 (2026-10-18)",
+ "input": {
+  "prompt": "A Moroccan Arabic love song: modern chaabi-pop with a mandole hook and a darbuka groove, warm and nostalgic, sung by a male voice. Should feel like a summer evening in Casablanca.",
+  "lyrics": "[Verse]\nكنتي فبالي من نهار شفتك\nوالقلب ديالي ما بغا ينساك\nكل ليلة كنسول عليك النجوم\nوالبحر كيعاود ليا حكايتك\n\n[Chorus]\nآه يا الزين رجعي ليا\nالليل طويل وانا بلا بيك\nآه يا الزين رجعي ليا\nقلبي مازال كيتسناك",
+  "mood": {
+   "valence": 0.3,
+   "energy": 0.2,
+   "texture": -0.4,
+   "tags": [
+    "nostalgic",
+    "warm"
+   ]
+  },
+  "reference_asset_ids": [],
+  "sample_asset_id": null,
+  "voice_profile_id": null,
+  "target_duration_s": 150,
+  "instruction": null,
+  "preferred_candidate_index": null
+ },
+ "blueprint": {
+  "bpm": 106,
+  "key": "C minor",
+  "time_signature": "4/4",
+  "sections": [
+   {
+    "name": "Intro (mandole hook)",
+    "kind": "intro",
+    "duration_s": 14.0,
+    "energy": 0.35,
+    "arrangement": "Mandole lead melodic hook with light tremolo over darbuka dum-tak groove and sparse qraqeb; acoustic bass enters at bar 3. Warm, open-air reverb.",
+    "lyrics": null
+   },
+   {
+    "name": "Verse 1",
+    "kind": "verse",
+    "duration_s": 26.0,
+    "energy": 0.4,
+    "arrangement": "Sparse: mandole arpeggio + darbuka + acoustic bass; vocal breathes over minimal texture. Nay flute accent at phrase ends.",
+    "lyrics": "كنتي فبالي من نهار شفتك\nوالقلب ديالي ما بغا ينساك\nكل ليلة كنسول عليك النجوم\nوالبحر كيعاود ليا حكايتك"
+   },
+   {
+    "name": "Chorus 1",
+    "kind": "chorus",
+    "duration_s": 24.0,
+    "energy": 0.7,
+    "arrangement": "Strings pad and nay lift in; darbuka full dum-tak with syncopated fills, qraqeb metallic texture, mandole doubles vocal hook. Sustained melismatic refrain notes.",
+    "lyrics": "آه يا الزين رجعي ليا\nالليل طويل وانا بلا بيك\nآه يا الزين رجعي ليا\nقلبي مازال كيتسناك"
+   },
+   {
+    "name": "Verse 2",
+    "kind": "verse",
+    "duration_s": 24.0,
+    "energy": 0.42,
+    "arrangement": "Returns sparse (mandole + darbuka + bass), slightly warmer with light shaker; oud counter-melody weaves under vocal.",
+    "lyrics": null
+   },
+   {
+    "name": "Chorus 2",
+    "kind": "chorus",
+    "duration_s": 24.0,
+    "energy": 0.75,
+    "arrangement": "Full lift: strings pad, nay, qraqeb, mandole hook doubled; darbuka fills more active, shaker steady.",
+    "lyrics": null
+   },
+   {
+    "name": "Mandole solo bridge",
+    "kind": "bridge",
+    "duration_s": 16.0,
+    "energy": 0.5,
+    "arrangement": "Drop to mandole solo over darbuka and acoustic bass; bright plucked runs with tremolo, qraqeb sparse accents, strings pad fades out.",
+    "lyrics": null
+   },
+   {
+    "name": "Final chorus + outro",
+    "kind": "chorus",
+    "duration_s": 22.0,
+    "energy": 0.8,
+    "arrangement": "Full arrangement returns with strings pad and nay; mandole hook prominent; final 6s fade outro on mandole hook over darbuka.",
+    "lyrics": "آه يا الزين رجعي ليا\nالليل طويل وانا بلا بيك\nآه يا الزين رجعي ليا\nقلبي مازال كيتسناك"
+   }
+  ],
+  "style_tags": [
+   "Moroccan chaabi",
+   "Arabic dialect pop",
+   "North African pop",
+   "mandole",
+   "darbuka",
+   "oud",
+   "qraqeb",
+   "nay",
+   "male tenor",
+   "warm",
+   "nostalgic",
+   "uplifting"
+  ],
+  "arrangement_notes": "Mandole carries the central melodic hook throughout with bright plucked runs and light tremolo. Darbuka drives a rolling 4/4 dum-tak groove with syncopated fills, layered with qraqeb for metallic chaabi texture. Verse stays sparse (mandole + darbuka + bass) to let the vocal breathe; chorus opens with strings pad and nay for lift. Bridge drops to mandole solo over darbuka before the final chorus, which fades out on the mandole hook. Organic, unprocessed acoustic texture with light reverb evoking an open-air Casablanca evening.",
+  "adjustments": []
+ }
+}
