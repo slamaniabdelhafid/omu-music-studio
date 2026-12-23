@@ -1,0 +1,15 @@
+# OMU web app on 127.0.0.1:3000: the Next.js standalone server (D-072), built by deploy.sh.
+[Unit]
+Description=OMU web (127.0.0.1:3000)
+After=network-online.target omu-api.service
+
+[Service]
+WorkingDirectory=/srv/omu/apps/web
+ExecStart=/usr/local/bin/node scripts/serve-standalone.mjs
+Environment=NODE_ENV=production OMU_WEB_HOST=127.0.0.1 PORT=3000
+Restart=on-failure
+RestartSec=5
+MemoryMax=500M
+
+[Install]
+WantedBy=default.target

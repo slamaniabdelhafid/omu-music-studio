@@ -1,0 +1,17 @@
+# OMU worker: songs, the sweep and, where GPU_GUARD_ENABLED, the pod's idle/budget guard (D-067).
+# A restart stops a running song (arq max_tries=1): deploy.sh warns before restarting.
+[Unit]
+Description=OMU worker (arq)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/srv/omu/apps/api
+ExecStart=/srv/omu/apps/api/.venv/bin/arq omu.worker.main.WorkerSettings
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=10
+MemoryMax=1500M
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

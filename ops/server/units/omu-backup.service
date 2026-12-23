@@ -1,0 +1,8 @@
+# Nightly database dump (storage is covered by the provider's disk backups; backup-now and
+# deploys also archive it on demand). Never deletes old backups (prune-backups.sh asks first).
+[Unit]
+Description=OMU nightly database backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/omu/backup.sh

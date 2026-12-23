@@ -1,0 +1,80 @@
+# Local dev stack. Mirrors prod service boundaries: api, worker, web are separate services;
+# Postgres/Redis/Qdrant stand in for managed services. ACE-Step is NOT here — it runs on a
+# rented GPU host and is reached via ACE_STEP_BASE_URL.
+#
+#   docker compose up -d postgres redis qdrant   # infra only (run api/web natively)
+#   docker compose --profile app up -d           # everything in containers
+
+name: omu
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: omu
+      POSTGRES_PASSWORD: omu
+      POSTGRES_DB: omu
+    # Loopback only, IPv4 and IPv6: "localhost" URLs may try ::1 first, and a refused ::1
+    # connect on Windows can outlast a client's 1 s timeout. 5433: 5432 is often taken.
+    ports: ["127.0.0.1:5433:5432", "[::1]:5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omu -d omu"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6380:6379", "[::1]:6380:6379"]  # loopback only; 6380 avoids a local Redis
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    ports: ["127.0.0.1:6333:6333", "[::1]:6333:6333"]  # loopback only
+    volumes: [qdrantdata:/qdrant/storage]
+
+  api:
+    profiles: [app]
+    build: { context: ./apps/api }
+    # 0.0.0.0 inside a container: refused with AUTH_MODE=local (D-068), so this profile is for
+    # AUTH_MODE=clerk only. The personal setup runs the API natively on 127.0.0.1.
+    command: uvicorn omu.main:create_app --factory --host 0.0.0.0 --port 8000
+    env_file: .env
+    environment: &container-infra
+      DATABASE_URL: postgresql+asyncpg://omu:omu@postgres:5432/omu
+      REDIS_URL: redis://redis:6379/0
+      QDRANT_URL: http://qdrant:6333
+    ports: ["127.0.0.1:8000:8000", "[::1]:8000:8000"]  # loopback only (local auth has no login, D-041)
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    profiles: [app]
+    build: { context: ./apps/api }
+    command: arq omu.worker.main.WorkerSettings
+    env_file: .env
+    environment: *container-infra
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  web:
+    profiles: [app]
+    build: { context: ./apps/web }
+    env_file: .env
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports: ["127.0.0.1:3000:3000", "[::1]:3000:3000"]  # loopback only
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:
+  qdrantdata:

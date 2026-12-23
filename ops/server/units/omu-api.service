@@ -1,0 +1,16 @@
+# OMU API on 127.0.0.1:8000 (D-068: local auth refuses any other bind). A systemd *user* unit
+# of the omu user, installed by services.sh; lingering keeps it running without a login.
+[Unit]
+Description=OMU API (127.0.0.1:8000)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/srv/omu/apps/api
+ExecStart=/srv/omu/apps/api/.venv/bin/python -m omu.serve
+Environment=PYTHONUNBUFFERED=1 API_HOST=127.0.0.1 API_PORT=8000
+Restart=on-failure
+RestartSec=5
+MemoryMax=600M
+
+[Install]
+WantedBy=default.target
